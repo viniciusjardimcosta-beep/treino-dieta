@@ -429,15 +429,16 @@ function atualizarRelogios() {
 }
 setInterval(atualizarRelogios, 1000);
 
-function finalizarTreino() {
+function finalizarTreino(semPerguntar = false) {
   const s = S.sessaoAtiva; if (!s) return;
   const feitas = s.exercicios.reduce((t, x) => t + x.series.filter(y => y.feita).length, 0);
   if (!feitas) {
-    if (!confirm('Nenhuma série foi marcada. Descartar este treino?')) return;
+    if (!semPerguntar && !confirm('Nenhuma série foi marcada. Descartar este treino?')) return;
     S.sessaoAtiva = null; salvar(); descanso = null; desenharDescanso(); soltarTela(); return ir('treinos');
   }
-  if (!confirm(`Finalizar o treino com ${feitas} séries feitas?`)) return;
-  s.fim = Date.now();
+  if (!semPerguntar && !confirm(`Finalizar o treino com ${feitas} séries feitas?`)) return;
+  // Treino esquecido aberto: a hora de fim vira a da última série marcada, para não contar horas a mais.
+  s.fim = semPerguntar ? (s.ultimaSerie || Math.min(Date.now(), s.inicio + 90 * 6e4)) : Date.now();
   // Guarda só o que foi feito (exercícios sem séries marcadas ficam de fora).
   s.exercicios = s.exercicios.map(x => ({
     exId: x.exId,
@@ -813,7 +814,7 @@ document.addEventListener('click', e => {
     case 'criar-ex': modalCriarEx(); break;
     case 'iniciar': iniciarTreino(d.id); break;
     case 'check': {
-      const se = s.exercicios[s.idx].series[+d.k]; se.feita = !se.feita; salvar();
+      const se = s.exercicios[s.idx].series[+d.k]; se.feita = !se.feita; if (se.feita) s.ultimaSerie = Date.now(); salvar();
       if (se.feita) iniciarDescanso(s.exercicios[s.idx].alvo.descanso);
       const y = window.scrollY; render(); window.scrollTo(0, y); break;
     }
@@ -835,6 +836,8 @@ document.addEventListener('click', e => {
     case 'tirar-serie': s.exercicios[s.idx].series.pop(); salvar(); render(); break;
     case 'nav-ex': s.idx = Math.min(Math.max(0, s.idx + +d.d), s.exercicios.length - 1); salvar(); render(); break;
     case 'finalizar': finalizarTreino(); break;
+    case 'antigo-finalizar': fecharModal(); finalizarTreino(true); break;
+    case 'antigo-continuar': S.sessaoAtiva.ignorarAte = Date.now() + 3 * 36e5; salvar(); fecharModal(); ir('exec'); break;
     case 'descanso':
       if (d.d === 'pular') descanso = null;
       else { descanso.fim += num(d.d) * 1000; descanso.total = Math.max(descanso.total, (descanso.fim - Date.now()) / 1000); descanso.avisou = descanso.fim <= Date.now(); }
@@ -937,7 +940,24 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
 document.querySelectorAll('.abas button').forEach(b => b.addEventListener('click', () => { fecharModal(); ir(b.dataset.aba); }));
 
 // ---------- Início ----------
+// Treino aberto há mais de 3 horas (provavelmente esquecido): pergunta o que fazer ao abrir o app.
+function verificarTreinoAntigo() {
+  const s = S.sessaoAtiva;
+  if (!s || Date.now() - s.inicio < 3 * 36e5 || (s.ignorarAte && Date.now() < s.ignorarAte) || !$('#modal').hidden) return;
+  const feitas = s.exercicios.reduce((t, x) => t + x.series.filter(y => y.feita).length, 0);
+  const desde = new Date(s.inicio);
+  const quando = (dataISO(desde) === dataISO() ? 'hoje' : nomeDia(dataISO(desde)).toLowerCase()) + ' às ' + desde.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  abrirModal(`<div class="linha"><h2>Treino ainda aberto</h2></div>
+    <p><b>${esc(s.nome)}</b> começou ${quando} e não foi finalizado.</p>
+    <p class="suave pequeno">${feitas ? `Você marcou ${feitas === 1 ? '1 série' : feitas + ' séries'}. Dá para salvar o que foi feito; o horário de término será o da última série.` : 'Nenhuma série foi marcada.'}</p>
+    <div class="acoes">
+      <button class="btn primario" data-acao="antigo-finalizar">${feitas ? (feitas === 1 ? 'Salvar a série e fechar' : `Salvar as ${feitas} séries e fechar`) : 'Descartar este treino'}</button>
+      <button class="btn" data-acao="antigo-continuar">Continuar treinando</button></div>`);
+}
+
 lerRota();
+verificarTreinoAntigo();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verificarTreinoAntigo(); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 // Pede ao navegador para não apagar os dados do app quando faltar espaço.
 navigator.storage?.persist?.().catch(() => {});
