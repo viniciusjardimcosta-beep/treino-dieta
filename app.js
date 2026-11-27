@@ -168,7 +168,7 @@ TELAS.inicio = () => {
     : prox ? `<span class="etiqueta neon">Próximo treino</span><h2 style="margin:8px 0 4px">${esc(prox.nome)}</h2>
       <p class="suave pequeno" style="margin:0">${prox.itens.length} exercícios · ${prox.itens.reduce((a, i) => a + i.series, 0)} séries</p>
       <div class="acoes"><button class="btn primario largo" data-acao="iniciar" data-id="${prox.id}">Começar agora</button></div>`
-    : `<h2>Monte seu primeiro treino</h2><p class="suave">Crie uma ficha do zero ou comece por um modelo pronto (A, B, C e D).</p>
+    : `<h2>Vamos montar seu primeiro treino</h2><p class="suave">Crie uma ficha do zero ou comece por um modelo pronto (A, B, C e D).</p>
       <div class="acoes"><button class="btn primario" data-acao="modelos">Usar modelo</button><button class="btn" data-acao="nova-ficha">Criar do zero</button></div>`}
   </section>
 
