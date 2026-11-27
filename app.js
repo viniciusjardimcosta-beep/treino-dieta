@@ -151,12 +151,14 @@ TELAS.inicio = () => {
   const h = new Date().getHours();
   const saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const ultima = S.sessoes[S.sessoes.length - 1];
-  // Próxima ficha: a seguinte à última usada.
-  let prox = S.fichas[0];
-  if (ultima && S.fichas.length) {
-    const i = S.fichas.findIndex(f => f.id === ultima.fichaId);
-    prox = S.fichas[(i + 1) % S.fichas.length] || S.fichas[0];
+  // Próxima ficha: a seguinte à última usada, pulando fichas ainda sem exercícios.
+  const prontas = S.fichas.filter(f => f.itens.length);
+  let prox = prontas[0];
+  if (ultima && prontas.length) {
+    const i = prontas.findIndex(f => f.id === ultima.fichaId);
+    prox = prontas[(i + 1) % prontas.length];
   }
+  const vazia = !prox && S.fichas[0];
   const semana = S.sessoes.filter(s => s.fim && dataISO(new Date(s.inicio)) >= somaDias(iso, -6)).length;
   return `<div class="cabeca"><div><p class="suave pequeno" style="margin:0">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
     <h1>${saud}${S.perfil.nome ? ', ' + esc(S.perfil.nome) : ''}</h1></div></div>
@@ -168,6 +170,9 @@ TELAS.inicio = () => {
     : prox ? `<span class="etiqueta neon">Próximo treino</span><h2 style="margin:8px 0 4px">${esc(prox.nome)}</h2>
       <p class="suave pequeno" style="margin:0">${prox.itens.length} exercícios · ${prox.itens.reduce((a, i) => a + i.series, 0)} séries</p>
       <div class="acoes"><button class="btn primario largo" data-acao="iniciar" data-id="${prox.id}">Começar agora</button></div>`
+    : vazia ? `<span class="etiqueta neon">Falta pouco</span><h2 style="margin:8px 0 4px">${esc(vazia.nome)} ainda não tem exercícios</h2>
+      <p class="suave pequeno" style="margin:0">Adicione os exercícios para poder começar, ou use as fichas prontas A, B, C e D.</p>
+      <div class="acoes"><button class="btn primario" data-acao="ir" data-para="ficha/${vazia.id}">Adicionar exercícios</button><button class="btn" data-acao="modelos">Usar modelo</button></div>`
     : `<h2>Vamos montar seu primeiro treino</h2><p class="suave">Crie uma ficha do zero ou comece por um modelo pronto (A, B, C e D).</p>
       <div class="acoes"><button class="btn primario" data-acao="modelos">Usar modelo</button><button class="btn" data-acao="nova-ficha">Criar do zero</button></div>`}
   </section>
@@ -195,6 +200,7 @@ TELAS.treinos = () => `
     return `<section class="cartao">
       <div class="linha"><h2>${esc(f.nome)}</h2><span class="suave pequeno">${f.itens.length} exercícios</span></div>
       <div class="etiquetas">${grupos.map(g => `<span class="etiqueta">${esc(g)}</span>`).join('')}</div>
+      ${f.itens.length ? '' : '<p class="suave pequeno" style="margin:0">Sem exercícios ainda. Toque em Editar para adicionar.</p>'}
       <div class="acoes"><button class="btn primario" data-acao="iniciar" data-id="${f.id}" ${f.itens.length ? '' : 'disabled'}>Iniciar</button>
         <button class="btn" data-acao="ir" data-para="ficha/${f.id}">Editar</button></div>
     </section>`;
@@ -238,7 +244,9 @@ function ultimaVez(exId) {
 }
 function iniciarTreino(fichaId) {
   if (S.sessaoAtiva) { ir('exec'); return aviso('Termine o treino em andamento primeiro'); }
-  const f = S.fichas.find(x => x.id === fichaId); if (!f || !f.itens.length) return;
+  const f = S.fichas.find(x => x.id === fichaId);
+  if (!f) return aviso('Treino não encontrado');
+  if (!f.itens.length) { aviso('Adicione exercícios a este treino primeiro'); return ir('ficha/' + f.id); }
   S.sessaoAtiva = {
     id: uid(), fichaId: f.id, nome: f.nome, inicio: Date.now(), idx: 0,
     exercicios: f.itens.map(it => {

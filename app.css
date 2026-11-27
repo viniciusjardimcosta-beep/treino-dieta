@@ -178,8 +178,8 @@ tr.feita .passo input { color: var(--neon); }
 }
 .aviso.ver { opacity: 1; transform: translate(-50%, 0); }
 
-.agua-copos { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
-.copo { width: 22px; height: 30px; border-radius: 4px 4px 8px 8px; border: 2px solid #23506a; }
+.agua-copos { display: flex; gap: 4px; margin: 10px 0; }
+.copo { flex: 1 1 0; max-width: 22px; min-width: 6px; height: 30px; border-radius: 4px 4px 8px 8px; border: 2px solid #23506a; }
 .copo.cheio { background: var(--azul); border-color: var(--azul); }
 
 .data-nav { display: flex; align-items: center; gap: 8px; }
