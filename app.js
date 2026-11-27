@@ -89,8 +89,39 @@ function ir(hash) { if (location.hash === '#' + hash) render(); else location.ha
 window.addEventListener('hashchange', lerRota);
 function lerRota() {
   const [aba, arg] = (location.hash.slice(1) || 'inicio').split('/');
+  if (aba === 'importar') return importarDoLink(arg);
   rota = { aba, arg: arg ? decodeURIComponent(arg) : null };
   render();
+}
+
+// ---------- Fichas pessoais por link ----------
+// O link traz as fichas depois do "#", parte que o navegador nunca envia ao servidor.
+// Assim, o treino de uma pessoa fica só no celular dela, e o app público continua genérico.
+let pacotePendente = null;
+function importarDoLink(cod) {
+  history.replaceState(null, '', location.pathname + '#treinos'); // tira os dados da barra de endereço
+  rota = { aba: 'treinos', arg: null }; render();
+  try {
+    const b64 = (cod || '').replace(/-/g, '+').replace(/_/g, '/');
+    const json = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+    const p = JSON.parse(json);
+    if (!p || !Array.isArray(p.fichas) || !p.fichas.length) throw new Error('vazio');
+    const ids = new Set(todosEx().map(e => e.id));
+    p.fichas = p.fichas.map(f => ({
+      nome: String(f.nome || 'Ficha').slice(0, 60), nota: String(f.nota || '').slice(0, 600),
+      itens: (f.itens || []).filter(it => ids.has(it.exId)).map(it => ({
+        exId: it.exId, series: Math.max(1, +it.series || 3), repMin: +it.repMin || 8, repMax: +it.repMax || 12,
+        descanso: Math.max(0, +it.descanso || 0), obs: String(it.obs || '').slice(0, 200)
+      }))
+    })).filter(f => f.itens.length);
+    pacotePendente = p;
+    const repetidas = p.fichas.filter(f => S.fichas.some(x => x.nome === f.nome)).length;
+    abrirModal(`<div class="linha"><h2>Adicionar fichas</h2><button class="icone-btn" data-acao="fechar" aria-label="Fechar">×</button></div>
+      ${p.titulo ? `<p><b>${esc(p.titulo)}</b></p>` : ''}
+      ${p.fichas.map(f => `<div class="item"><div class="corpo"><div class="titulo">${esc(f.nome)}</div><div class="suave pequeno">${f.itens.length} exercícios</div></div></div>`).join('')}
+      <p class="suave pequeno">${repetidas ? 'Fichas com o mesmo nome serão atualizadas; o histórico de treinos continua salvo. ' : ''}As fichas ficam salvas só neste aparelho.</p>
+      <div class="acoes"><button class="btn primario" data-acao="importar-ok">Adicionar ao meu app</button><button class="btn" data-acao="fechar">Cancelar</button></div>`);
+  } catch { aviso('Link de fichas inválido'); }
 }
 
 const TELAS = {};
@@ -274,6 +305,7 @@ TELAS.treinos = () => `
       <div class="linha"><h2>${esc(f.nome)}</h2><span class="suave pequeno">${f.itens.length} exercícios</span></div>
       <div class="etiquetas">${grupos.map(g => `<span class="etiqueta">${esc(g)}</span>`).join('')}</div>
       ${f.itens.length ? '' : '<p class="suave pequeno" style="margin:0">Sem exercícios ainda. Toque em Editar para adicionar.</p>'}
+      ${f.nota ? `<details class="dicas" style="margin-top:8px"><summary>Orientações desta ficha</summary><p class="suave pequeno" style="margin:0 12px 10px;white-space:pre-line">${esc(f.nota)}</p></details>` : ''}
       <div class="acoes"><button class="btn primario" data-acao="iniciar" data-id="${f.id}" ${f.itens.length ? '' : 'disabled'}>Iniciar</button>
         <button class="btn" data-acao="ir" data-para="ficha/${f.id}">Editar</button></div>
     </section>`;
@@ -791,6 +823,16 @@ document.addEventListener('click', e => {
   switch (d.acao) {
     case 'ir': fecharModal(); ir(d.para); break;
     case 'fechar': fecharModal(); break;
+    case 'importar-ok': {
+      if (!pacotePendente) break;
+      for (const f of pacotePendente.fichas) {
+        const existente = S.fichas.find(x => x.nome === f.nome);
+        if (existente) Object.assign(existente, { itens: f.itens, nota: f.nota });
+        else S.fichas.push({ id: uid(), ...f });
+      }
+      const n = pacotePendente.fichas.length; pacotePendente = null;
+      salvar(); fecharModal(); render(); aviso(`${n} ficha(s) adicionada(s)`); break;
+    }
     case 'modelos': modalModelos(); break;
     case 'criar-modelo': criarModelos(d.t); break;
     case 'montar': montagem.dia = null; modalMontar(); break;

@@ -100,7 +100,12 @@ window.EXERCICIOS.push(
   { id: 'terra-romeno', nome: 'Levantamento Terra Romeno', en: 'Romanian Deadlift', grupo: 'Posterior', equip: 'Barra', img: 'Romanian_Deadlift' },
   { id: 'panturrilha-legpress', nome: 'Panturrilha no Leg Press', en: 'Leg Press Calf Raise', grupo: 'Panturrilha', equip: 'Máquina', img: 'Calf_Press_On_The_Leg_Press_Machine' },
   { id: 'dead-bug', nome: 'Dead Bug', en: 'Dead Bug', grupo: 'Abdômen', equip: 'Peso corporal', img: 'Dead_Bug' },
-  { id: 'pallof', nome: 'Pallof Press (antirrotação)', en: 'Pallof Press', grupo: 'Abdômen', equip: 'Polia', img: 'Pallof_Press' }
+  { id: 'pallof', nome: 'Pallof Press (antirrotação)', en: 'Pallof Press', grupo: 'Abdômen', equip: 'Polia', img: 'Pallof_Press' },
+  { id: 'agachamento-banco', nome: 'Agachamento até o Banco', en: 'Box Squat', grupo: 'Quadríceps', equip: 'Halteres', img: 'Box_Squat' },
+  { id: 'supino-inclinado-maquina', nome: 'Supino Inclinado na Máquina', en: 'Incline Chest Press Machine', grupo: 'Peito', equip: 'Máquina', img: 'Leverage_Incline_Chest_Press' },
+  { id: 'ponte-gluteo', nome: 'Ponte de Glúteos no Chão', en: 'Glute Bridge', grupo: 'Glúteos', equip: 'Peso corporal', img: 'Butt_Lift_Bridge' },
+  { id: 'cadeira-adutora', nome: 'Cadeira Adutora', en: 'Hip Adduction Machine', grupo: 'Adutores', equip: 'Máquina', img: 'Thigh_Adductor' },
+  { id: 'prancha-lateral', nome: 'Prancha Lateral', en: 'Side Plank', grupo: 'Abdômen', equip: 'Peso corporal', img: 'Side_Bridge' }
 );
 
 // Dicas de execução (texto próprio, baseado em técnica consensual e na literatura citada no app).
@@ -170,7 +175,12 @@ window.DICAS = {
   'elevacao-pernas': ['Pendurado, suba as pernas enrolando o quadril.', 'Sem balanço.', 'Se for difícil, faça com os joelhos dobrados.'],
   'abdominal-polia': ['Ajoelhado, corda junto à cabeça.', 'Enrole o tronco levando os cotovelos aos joelhos.', 'Quem dobra é a coluna, não o quadril.'],
   'dead-bug': ['Lombar colada no chão o tempo todo.', 'Estenda braço e perna opostos devagar.', 'Bom para o core com pouco risco.'],
-  'pallof': ['De lado para a polia, segure o cabo junto ao peito.', 'Estique os braços à frente sem deixar o tronco girar.', 'Treina o abdômen para resistir à rotação.']
+  'pallof': ['De lado para a polia, segure o cabo junto ao peito.', 'Estique os braços à frente sem deixar o tronco girar.', 'Treina o abdômen para resistir à rotação.'],
+  'agachamento-banco': ['Sente de leve no banco e levante, sem "desabar" sobre ele.', 'A altura do banco controla a profundidade: abaixe aos poucos se o joelho tolerar.', 'Comece sem peso; depois segure um halter junto ao peito.'],
+  'supino-inclinado-maquina': ['Ajuste o banco para as alças ficarem na altura da parte de cima do peito.', 'Costas e escápulas apoiadas, sem tirar o quadril do banco.', 'Volte até sentir o peito alongar, sem bater o peso.'],
+  'ponte-gluteo': ['Deitado, pés apoiados perto do quadril.', 'Suba o quadril contraindo os glúteos, sem arquear a lombar.', 'Quando ficar fácil, evolua para a elevação pélvica no banco.'],
+  'cadeira-adutora': ['Costas apoiadas, abertura confortável.', 'Feche as pernas contra a resistência e volte devagar.', 'Não force a abertura além do que é confortável na virilha.'],
+  'prancha-lateral': ['Antebraço sob o ombro, corpo em linha reta.', 'Iniciante: apoie os joelhos; avançado: apoie os pés.', 'Não deixe o quadril cair; conte o tempo de cada lado.']
 };
 
 // Padrão de movimento e se o exercício é principal (composto). Usado para montar o treino por tempo.
