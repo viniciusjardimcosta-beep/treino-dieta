@@ -1,0 +1,50 @@
+# Treino & Dieta — instruções para o Claude
+
+Responda sempre em português do Brasil. O dono não é programador: explique em linguagem simples,
+sem jargão, e diga o que ele precisa fazer (se algo) para ver a mudança.
+
+## O que é
+PWA de treino e dieta para uso pessoal: fichas de treino, execução com carga/reps/check por série,
+cronômetro de descanso, evolução (recordes e gráfico por exercício), nutrição (kcal e macros por
+refeição), água e perfil com metas. Sem cadastro e sem servidor: tudo fica no `localStorage` do aparelho.
+
+## Publicação
+- GitHub Pages na branch `main`, raiz do repositório:
+  https://viniciusjardimcosta-beep.github.io/treino-dieta/
+- O que entra na `main` vai para o ar em ~1 minuto. Se você trabalhar numa branch separada,
+  avise o dono que a mudança só aparece depois do merge na `main` (e ofereça fazer o merge).
+
+## Estrutura (HTML, CSS e JS puros, sem build, sem dependências)
+- `index.html`: casca da página e barra de navegação inferior (Início, Treinos, Dieta, Evolução, Perfil).
+- `app.js`: toda a lógica. Rotas por hash (`#inicio`, `#treinos`, `#ficha/<id>`, `#exec`, `#dieta`,
+  `#historico`, `#perfil`). Cada tela é uma função em `TELAS` que devolve HTML; os cliques usam
+  delegação por `data-acao`, os campos por `data-campo`. Estado em `S`, salvo com `salvar()`
+  na chave `td-v1` do localStorage.
+- `exercicios.js`: biblioteca de 50 exercícios (nome em PT e EN, grupo, equipamento) e o mapa de imagens.
+- `app.css`: tema escuro com verde neon (`--neon: #b6f24a`), pensado primeiro para celular.
+- `sw.js`: service worker (offline). Arquivos do app: rede primeiro. Fotos: cache primeiro.
+- `manifest.webmanifest`, `icon.svg`: instalação na tela inicial.
+
+## Regras obrigatórias
+1. **A cada mudança em qualquer arquivo, suba `VERSAO` em `sw.js`** (ex.: `treino-v2` → `treino-v3`).
+   Se um arquivo novo precisar funcionar offline, inclua-o também em `ARQUIVOS`.
+2. **Todo texto vindo do usuário passa por `esc()`** antes de entrar no HTML.
+3. **Não mude o formato dos dados salvos sem migração.** O dono já tem treinos e refeições no celular;
+   ao adicionar campos, trate a falta deles (o `carregar()` mescla com `PADRAO()`).
+4. **Não inventar valores nutricionais.** Alimentos são cadastrados pelo usuário (rótulo ou Tabela TACO).
+   Só importe uma tabela se vier de fonte oficial e com a fonte citada.
+5. **Imagens dos exercícios:** banco free-exercise-db (github.com/yuhonas/free-exercise-db,
+   licença Unlicense), carregadas de `raw.githubusercontent.com`. Não usar imagens/animações de apps
+   ou bibliotecas comerciais. Exercício novo com foto: confira se o id existe nesse banco.
+6. **Leve em qualquer celular:** nada de frameworks, fontes externas ou bibliotecas grandes.
+   Teste em largura de 375 px.
+7. A meta de calorias (fórmula de Mifflin-St Jeor) é estimativa; manter o aviso de que não substitui
+   nutricionista.
+
+## Testar localmente
+`python -m http.server 8765` na raiz e abrir http://localhost:8765 (com o service worker, recarregue
+duas vezes ou use aba anônima para ver mudanças). Não há testes automatizados: confira as telas
+no navegador em tamanho de celular e veja se o console não mostra erros.
+
+## Commits
+Mensagens em português, curtas, dizendo o que mudou para o usuário.
