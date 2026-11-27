@@ -30,7 +30,13 @@ refeição), água e perfil com metas. Sem cadastro e sem servidor: tudo fica no
    Se um arquivo novo precisar funcionar offline, inclua-o também em `ARQUIVOS`.
 2. **Todo texto vindo do usuário passa por `esc()`** antes de entrar no HTML.
 3. **Não mude o formato dos dados salvos sem migração.** O dono já tem treinos e refeições no celular;
-   ao adicionar campos, trate a falta deles (o `carregar()` mescla com `PADRAO()`).
+   ao adicionar campos, trate a falta deles (`mesclar()` junta os dados salvos com `PADRAO()`, inclusive `perfil`).
+   Série salva: `{ kg, reps, feita, tipo: 'n'|'a'|'d'|'f', rir? }`. Aquecimento (`tipo 'a'`) fica fora de volume,
+   recordes, sugestões e séries por músculo: use sempre o helper `trabalho(se)`.
+   Outros campos: `S.pesos` (peso do corpo), `S.ultimoBackup`, `S.backupAdiado`, `perfil.metaSemana`, `perfil.usarRir`,
+   e em alimentos `usos`/`ultimoUso`.
+   Base científica já usada (não trocar sem fonte): sugestão de carga por dupla progressão com aumento dentro de
+   2–10% (ACSM 2009), 1RM estimado por Epley (até 12 reps), faixa de 10–20 séries/semana por músculo.
 4. **Não inventar valores nutricionais.** Alimentos são cadastrados pelo usuário (rótulo ou Tabela TACO).
    Só importe uma tabela se vier de fonte oficial e com a fonte citada.
 5. **Imagens dos exercícios:** banco free-exercise-db (github.com/yuhonas/free-exercise-db,

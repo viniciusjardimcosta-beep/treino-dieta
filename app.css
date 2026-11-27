@@ -182,6 +182,44 @@ tr.feita .passo input { color: var(--neon); }
 .copo { flex: 1 1 0; max-width: 22px; min-width: 6px; height: 30px; border-radius: 4px 4px 8px 8px; border: 2px solid #23506a; }
 .copo.cheio { background: var(--azul); border-color: var(--azul); }
 
+/* Sugestão de carga */
+.sugestao { padding: 10px 12px; border-radius: 12px; margin: 0 0 10px; font-size: 13px; background: var(--cartao2); border: 1px solid var(--linha); color: var(--suave); }
+.sugestao b { display: block; color: var(--texto); font-size: 14px; margin-bottom: 2px; }
+.sugestao.subir { background: var(--neon-escuro); border-color: #3b5517; }
+.sugestao.subir b { color: var(--neon); }
+
+/* Tipos de série e RIR */
+button.serie-n { border: 1px solid transparent; font-weight: 700; padding: 0; }
+.serie-n.tipo-a { color: var(--azul); border-color: #23506a; }
+.serie-n.tipo-d { color: var(--laranja); border-color: #6a4a1f; }
+.serie-n.tipo-f { color: var(--rosa); border-color: #6a2a40; }
+.linha-rir td { text-align: left !important; padding: 0 6px 8px !important; }
+.chip-rir { min-width: 34px; height: 30px; margin: 4px 4px 0 0; border-radius: 99px; border: 1px solid var(--linha); background: var(--cartao2); font-size: 13px; }
+.chip-rir[aria-pressed="true"] { background: var(--neon); color: #0b1406; border-color: var(--neon); font-weight: 700; }
+
+/* Constância: calendário de 5 semanas */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-cab { font-size: 11px; color: var(--suave); }
+.cal-dia { font-size: 12px; padding: 6px 0; border-radius: 8px; background: var(--cartao2); color: var(--suave); }
+.cal-dia.treinou { background: var(--neon); color: #0b1406; font-weight: 700; }
+.cal-dia.hoje { outline: 2px solid var(--neon); outline-offset: -2px; }
+.cal-dia.futuro { opacity: .35; }
+
+/* Séries por músculo */
+.vol-linha { display: grid; grid-template-columns: 86px 1fr 28px; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+.vol-linha b { text-align: right; }
+.vol-barra { position: relative; height: 12px; border-radius: 99px; background: var(--cartao2); overflow: hidden; }
+.vol-barra em { position: absolute; top: 0; bottom: 0; background: rgba(182, 242, 74, .16); border-left: 1px dashed #3b5517; border-right: 1px dashed #3b5517; }
+.vol-barra i { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 99px; background: var(--neon); }
+
+/* Gráfico de barras simples */
+.grafico { display: flex; align-items: flex-end; gap: 6px; height: 140px; margin-top: 8px; }
+.grafico > div { flex: 1; text-align: center; min-width: 0; max-width: 44px; }
+.grafico i { display: block; background: var(--neon); border-radius: 6px 6px 2px 2px; }
+.grafico span { display: block; font-size: 10px; color: var(--suave); }
+
+.aviso-backup { border-color: #6a4a1f; background: linear-gradient(160deg, #241c0e, var(--cartao) 60%); }
+
 .data-nav { display: flex; align-items: center; gap: 8px; }
 .data-nav b { min-width: 92px; text-align: center; font-size: 14px; }
 
