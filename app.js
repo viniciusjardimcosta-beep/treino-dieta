@@ -144,6 +144,14 @@ function figura(e) {
     <img src="${imgUrl(e, 1)}" alt="" decoding="async" class="fim">
     <div class="reserva">${reserva}</div></div>`;
 }
+// Dicas de execução do exercício (abre/fecha). Aberto por padrão na primeira vez que o exercício aparece.
+function blocoDicas(exId, abertoSeNovo) {
+  const d = (window.DICAS || {})[exId];
+  if (!d) return '';
+  const aberto = abertoSeNovo && !ultimaVez(exId);
+  return `<details class="dicas" ${aberto ? 'open' : ''}><summary>Como executar</summary>
+    <ul>${d.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`;
+}
 function miniatura(e) {
   return e.img ? `<img class="mini-img" src="${imgUrl(e, 0)}" alt="" loading="lazy" decoding="async">`
     : `<span class="mini-img vazia">${esc(e.grupo.slice(0, 1))}</span>`;
@@ -229,8 +237,9 @@ TELAS.inicio = () => {
     : vazia ? `<span class="etiqueta neon">Falta pouco</span><h2 style="margin:8px 0 4px">${esc(vazia.nome)} ainda não tem exercícios</h2>
       <p class="suave pequeno" style="margin:0">Adicione os exercícios para poder começar, ou use as fichas prontas A, B, C e D.</p>
       <div class="acoes"><button class="btn primario" data-acao="ir" data-para="ficha/${vazia.id}">Adicionar exercícios</button><button class="btn" data-acao="modelos">Usar modelo</button></div>`
-    : `<h2>Vamos montar seu primeiro treino</h2><p class="suave">Crie uma ficha do zero ou comece por um modelo pronto (A, B, C e D).</p>
-      <div class="acoes"><button class="btn primario" data-acao="modelos">Usar modelo</button><button class="btn" data-acao="nova-ficha">Criar do zero</button></div>`}
+    : `<h2>Vamos montar seu primeiro treino</h2><p class="suave">Monte o treino de hoje pelo tempo que você tem, use um modelo pronto (corpo inteiro ou dividido) ou crie do zero.</p>
+      <div class="acoes"><button class="btn primario" data-acao="montar">⏱ Montar pelo tempo</button><button class="btn" data-acao="modelos">Modelos</button><button class="btn" data-acao="nova-ficha">Criar do zero</button></div>`}
+    ${(prox || vazia) && !S.sessaoAtiva ? `<button class="btn fantasma largo" data-acao="montar" style="margin-top:8px">⏱ Ou monte pelo tempo disponível</button>` : ''}
   </section>
 
   ${pedirBackup ? `<section class="cartao aviso-backup"><h2>Faça uma cópia dos seus dados</h2>
@@ -255,7 +264,10 @@ TELAS.inicio = () => {
 
 // ---------- Tela: Treinos ----------
 TELAS.treinos = () => `
-  <div class="cabeca"><h1>Treinos</h1><button class="btn mini primario" data-acao="nova-ficha">+ Nova ficha</button></div>
+  <div class="cabeca"><h1>Treinos</h1><button class="btn mini" data-acao="nova-ficha">+ Nova ficha</button></div>
+  <section class="cartao destaque"><div class="linha"><div><h2>Montar pelo tempo</h2>
+    <p class="suave pequeno" style="margin:4px 0 0">Corpo inteiro: diga quantos minutos você tem e o app monta o treino do dia.</p></div></div>
+    <div class="acoes"><button class="btn primario" data-acao="montar">⏱ Montar treino de hoje</button><button class="btn" data-acao="modelos">Modelos prontos</button></div></section>
   ${S.fichas.length ? S.fichas.map(f => {
     const grupos = [...new Set(f.itens.map(i => exPorId(i.exId).grupo))];
     return `<section class="cartao">
@@ -266,7 +278,7 @@ TELAS.treinos = () => `
         <button class="btn" data-acao="ir" data-para="ficha/${f.id}">Editar</button></div>
     </section>`;
   }).join('') : `<section class="cartao vazio"><p>Você ainda não tem fichas.</p>
-    <div class="acoes" style="justify-content:center"><button class="btn primario" data-acao="modelos">Usar modelo A/B/C/D</button></div></section>`}`;
+    <div class="acoes" style="justify-content:center"><button class="btn primario" data-acao="modelos">Ver modelos prontos</button></div></section>`}`;
 
 // ---------- Tela: Editar ficha ----------
 TELAS.ficha = id => {
@@ -308,9 +320,14 @@ function iniciarTreino(fichaId) {
   const f = S.fichas.find(x => x.id === fichaId);
   if (!f) return aviso('Treino não encontrado');
   if (!f.itens.length) { aviso('Adicione exercícios a este treino primeiro'); return ir('ficha/' + f.id); }
+  iniciarComItens(f.nome, f.id, f.itens);
+}
+// Começa um treino a partir de uma lista de exercícios (de uma ficha ou montado pelo tempo).
+function iniciarComItens(nome, fichaId, itens) {
+  if (S.sessaoAtiva) { ir('exec'); return aviso('Termine o treino em andamento primeiro'); }
   S.sessaoAtiva = {
-    id: uid(), fichaId: f.id, nome: f.nome, inicio: Date.now(), idx: 0,
-    exercicios: f.itens.map(it => {
+    id: uid(), fichaId, nome, inicio: Date.now(), idx: 0,
+    exercicios: itens.map(it => {
       const antes = ultimaVez(it.exId), sug = sugestao(it.exId, it);
       return {
         exId: it.exId, alvo: { ...it }, sug: sug && sug.txt, subir: !!(sug && sug.subir),
@@ -341,6 +358,7 @@ TELAS.exec = () => {
     <div class="etiquetas"><span class="etiqueta neon">${a.series} × ${a.repMin === a.repMax ? a.repMax : a.repMin + '–' + a.repMax}</span>
       <span class="etiqueta">descanso ${a.descanso}s</span>${a.obs ? `<span class="etiqueta">${esc(a.obs)}</span>` : ''}</div>
     <p class="suave pequeno" style="margin:0 0 8px">${antes ? 'Última vez: ' + antes.map(x => `${fmt(num(x.kg), 1)} kg × ${x.reps}`).join(' · ') : 'Primeira vez neste exercício: anote a carga.'}</p>
+    ${blocoDicas(e.id, true)}
     ${ex.sug ? `<div class="sugestao ${ex.subir ? 'subir' : ''}"><b>${ex.subir ? 'Hora de subir a carga' : 'Sugestão de hoje'}</b>${esc(ex.sug)}</div>` : ''}
     <section class="cartao" style="padding:10px 6px">
       <table class="series"><thead><tr><th>Série</th><th>Carga (kg)</th><th>Reps</th><th>Feita</th></tr></thead><tbody>
@@ -660,8 +678,101 @@ function modalCriarEx() {
       <button class="btn primario largo">Criar e adicionar</button></form>`);
 }
 
+// ---------- Treino de corpo inteiro e montagem pelo tempo ----------
+// Tempo estimado de um exercício: ~40 s por série + descanso + 1 min para preparar o aparelho.
+const SEG_SERIE = 40, SEG_PREPARO = 60, SEG_AQUECIMENTO = 300;
+const tempoItem = it => it.series * (SEG_SERIE + it.descanso) + SEG_PREPARO;
+function itensDoDia(dia) {
+  return window.CORPO_INTEIRO[dia].itens.map(([exId, prioridade, series, repMin, repMax, descanso, par]) =>
+    ({ exId, prioridade, series, repMin, repMax, descanso, par: par || null, obs: '' }));
+}
+// Monta o treino que cabe nos minutos informados: principais primeiro; se faltar tempo, corta séries
+// dos principais (mínimo 2) e deixa de fora os acessórios. Bi-set: dois exercícios seguidos e um só descanso
+// (Iversen et al. 2021: reduz bastante o tempo mantendo o volume).
+function montarPorTempo(dia, minutos, combinar) {
+  const disp = minutos * 60 - SEG_AQUECIMENTO;
+  const lista = itensDoDia(dia);
+  if (combinar) for (const it of lista) {
+    const par = it.par && lista.find(x => x.exId === it.par);
+    if (par) { it.descanso = 0; it.obs = `Bi-set: logo em seguida faça ${exPorId(par.exId).nome} e só então descanse`; par.obs = `Bi-set com ${exPorId(it.exId).nome}`; }
+  }
+  // 1) Principais sempre entram, com 2 séries no mínimo.
+  const principais = lista.filter(it => it.prioridade === 1);
+  const alvo = new Map(principais.map(it => [it, it.series]));
+  for (const it of principais) it.series = 2;
+  const escolhidos = [...principais];
+  let total = principais.reduce((t, it) => t + tempoItem(it), 0);
+  const umaSerie = it => SEG_SERIE + it.descanso;
+  // 2) Devolve as séries previstas aos principais, um de cada vez, enquanto couber.
+  for (let mudou = true; mudou;) {
+    mudou = false;
+    for (const it of principais) if (it.series < alvo.get(it) && total + umaSerie(it) <= disp) { it.series++; total += umaSerie(it); mudou = true; }
+  }
+  // 3) Acessórios na ordem de prioridade; bi-set entra junto com o par ou não entra.
+  for (const it of lista) {
+    if (it.prioridade === 1 || it._ok) continue;
+    if (combinar && it.descanso === 0) {
+      const par = lista.find(x => x.exId === it.par);
+      const t = tempoItem(it) + tempoItem(par);
+      if (total + t <= disp) { escolhidos.push(it, par); total += t; par._ok = true; }
+      else par.obs = ''; // o par ainda pode entrar sozinho
+      continue;
+    }
+    const t = tempoItem(it);
+    if (total + t <= disp) { escolhidos.push(it); total += t; }
+  }
+  // 4) Ainda sobrou tempo? até 4 séries nos principais.
+  for (let mudou = true; mudou;) {
+    mudou = false;
+    for (const it of principais) if (it.series < 4 && total + umaSerie(it) <= disp) { it.series++; total += umaSerie(it); mudou = true; }
+  }
+  escolhidos.sort((a, b) => lista.indexOf(a) - lista.indexOf(b)); // mantém a ordem do treino
+  const itens = escolhidos.map(({ _ok, prioridade, par, ...resto }) => resto);
+  return { itens, minutos: Math.round((total + SEG_AQUECIMENTO) / 60), fora: lista.length - escolhidos.length };
+}
+// Próximo dia (A → B → C) com base no último treino de corpo inteiro feito.
+function proximoDiaCI() {
+  for (let i = S.sessoes.length - 1; i >= 0; i--) {
+    const m = /Corpo inteiro ([ABC])/.exec(S.sessoes[i].nome);
+    if (m) return { A: 'B', B: 'C', C: 'A' }[m[1]];
+  }
+  return 'A';
+}
+let montagem = { dia: null, minutos: 60, combinar: false };
+function modalMontar() {
+  if (!montagem.dia) montagem.dia = proximoDiaCI();
+  const r = montarPorTempo(montagem.dia, montagem.minutos, montagem.combinar);
+  abrirModal(`<div class="linha"><h2>Montar treino pelo tempo</h2><button class="icone-btn" data-acao="fechar" aria-label="Fechar">×</button></div>
+    <p class="suave pequeno" style="margin:0 0 10px">Corpo inteiro em 3 dias (A, B, C). Os exercícios principais vêm primeiro; com pouco tempo, os acessórios saem.</p>
+    <div class="etiquetas">${['A', 'B', 'C'].map(d => `<button class="etiqueta ${montagem.dia === d ? 'neon' : ''}" data-acao="mont-dia" data-d="${d}">Dia ${d}${d === proximoDiaCI() ? ' (próximo)' : ''}</button>`).join('')}</div>
+    <p class="suave pequeno" style="margin:10px 0 4px">Tempo disponível</p>
+    <div class="etiquetas">${[30, 45, 60, 75, 90].map(m => `<button class="etiqueta ${montagem.minutos === m ? 'neon' : ''}" data-acao="mont-min" data-m="${m}">${m} min</button>`).join('')}</div>
+    <label class="linha" style="justify-content:flex-start;gap:8px;margin:10px 0"><input type="checkbox" data-campo="mont-comb" ${montagem.combinar ? 'checked' : ''} style="width:20px;height:20px">
+      <span>Economizar tempo com bi-sets (dois exercícios seguidos, um descanso)</span></label>
+    <section class="cartao" style="margin:0">
+      <div class="linha"><b>Corpo inteiro ${montagem.dia}</b><span class="etiqueta neon">≈ ${r.minutos} min</span></div>
+      ${r.itens.map(it => `<div class="item">${miniatura(exPorId(it.exId))}<div class="corpo"><div class="titulo">${esc(exPorId(it.exId).nome)}</div>
+        <div class="suave pequeno">${it.series} × ${it.repMin}–${it.repMax} · ${it.descanso ? 'descanso ' + it.descanso + 's' : 'bi-set'}</div></div></div>`).join('')}
+      ${r.fora ? `<p class="suave pequeno" style="margin:8px 0 0">${r.fora} acessório(s) ficaram de fora para caber no tempo.</p>` : ''}
+      <p class="suave pequeno" style="margin:6px 0 0">Inclui 5 min de aquecimento. Estimativa: ~40 s por série + descanso.</p></section>
+    <div class="acoes"><button class="btn primario" data-acao="mont-comecar">Começar agora</button><button class="btn" data-acao="mont-salvar">Salvar como ficha</button></div>`);
+}
+function modalModelos() {
+  abrirModal(`<div class="linha"><h2>Escolha um modelo</h2><button class="icone-btn" data-acao="fechar" aria-label="Fechar">×</button></div>
+    <section class="cartao destaque"><span class="etiqueta neon">Recomendado</span><h3 style="margin:8px 0 4px">Corpo inteiro 3x por semana (A, B, C)</h3>
+      <p class="suave pequeno" style="margin:0">Cada treino trabalha pernas, empurrar, puxar, posterior, ombro e braços. Com volume igual, dá resultado parecido com o treino dividido e treina cada músculo 3x por semana.</p>
+      <div class="acoes"><button class="btn primario" data-acao="criar-modelo" data-t="ci">Criar A, B e C</button></div></section>
+    <section class="cartao"><h3 style="margin:0 0 4px">Dividido A, B, C, D</h3>
+      <p class="suave pequeno" style="margin:0">Peito/tríceps, costas/bíceps, pernas e ombros. Para quem treina 4 vezes ou mais.</p>
+      <div class="acoes"><button class="btn" data-acao="criar-modelo" data-t="div">Criar A, B, C e D</button></div></section>`);
+}
+
 // ---------- Modelos de ficha ----------
-function criarModelos() {
+function criarModelos(tipo = 'div') {
+  if (tipo === 'ci') {
+    for (const d of ['A', 'B', 'C']) S.fichas.push({ id: uid(), nome: `Corpo inteiro ${d}`, itens: itensDoDia(d).map(({ prioridade, par, ...it }) => it) });
+    salvar(); fecharModal(); aviso('Fichas A, B e C criadas'); return ir('treinos');
+  }
   const m = (nome, ids) => ({ id: uid(), nome, itens: ids.map(([exId, series, repMin, repMax, descanso]) => ({ exId, series, repMin, repMax, descanso, obs: '' })) });
   S.fichas.push(
     m('Treino A — Peito + Tríceps', [['supino-reto-barra', 4, 8, 10, 90], ['supino-inclinado-halter', 3, 8, 12, 90], ['crucifixo-halter', 3, 10, 12, 60], ['triceps-pulley', 3, 10, 12, 60], ['triceps-frances', 3, 10, 12, 60]]),
@@ -669,7 +780,7 @@ function criarModelos() {
     m('Treino C — Pernas', [['agachamento-livre', 4, 6, 10, 120], ['leg-press', 4, 10, 12, 90], ['cadeira-extensora', 3, 10, 15, 60], ['mesa-flexora', 3, 10, 12, 60], ['panturrilha-pe', 4, 12, 15, 45]]),
     m('Treino D — Ombros + Trapézio', [['desenv-halter', 4, 8, 10, 90], ['elevacao-lateral', 4, 10, 15, 60], ['crucifixo-inverso', 3, 12, 15, 60], ['encolhimento', 4, 10, 12, 60], ['abdominal-polia', 3, 12, 15, 45]])
   );
-  salvar(); aviso('4 fichas criadas'); ir('treinos');
+  salvar(); fecharModal(); aviso('4 fichas criadas'); ir('treinos');
 }
 
 // ---------- Eventos (cliques) ----------
@@ -679,7 +790,19 @@ document.addEventListener('click', e => {
   switch (d.acao) {
     case 'ir': fecharModal(); ir(d.para); break;
     case 'fechar': fecharModal(); break;
-    case 'modelos': criarModelos(); break;
+    case 'modelos': modalModelos(); break;
+    case 'criar-modelo': criarModelos(d.t); break;
+    case 'montar': montagem.dia = null; modalMontar(); break;
+    case 'mont-dia': montagem.dia = d.d; modalMontar(); break;
+    case 'mont-min': montagem.minutos = +d.m; modalMontar(); break;
+    case 'mont-comecar': case 'mont-salvar': {
+      const r = montarPorTempo(montagem.dia, montagem.minutos, montagem.combinar);
+      const nome = `Corpo inteiro ${montagem.dia} · ${montagem.minutos} min`;
+      fecharModal();
+      if (d.acao === 'mont-salvar') { S.fichas.push({ id: uid(), nome, itens: r.itens }); salvar(); aviso('Ficha salva'); ir('treinos'); }
+      else iniciarComItens(nome, null, r.itens);
+      break;
+    }
     case 'nova-ficha': { const f = { id: uid(), nome: `Treino ${String.fromCharCode(65 + S.fichas.length)}`, itens: [] }; S.fichas.push(f); salvar(); ir('ficha/' + f.id); break; }
     case 'apagar-ficha': if (confirm('Apagar esta ficha? O histórico de treinos continua salvo.')) { S.fichas = S.fichas.filter(f => f.id !== d.id); salvar(); ir('treinos'); } break;
     case 'mover': { const f = S.fichas.find(x => x.id === d.id), i = +d.i, j = i + +d.d; [f.itens[i], f.itens[j]] = [f.itens[j], f.itens[i]]; salvar(); render(); break; }
@@ -775,6 +898,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
+  if (d.campo === 'mont-comb') { montagem.combinar = t.checked; modalMontar(); return; }
   if (d.campo === 'ficha-nome') { const f = S.fichas.find(x => x.id === d.id); f.nome = t.value.trim() || f.nome; salvar(); }
   if (d.campo === 'item') { const it = S.fichas.find(x => x.id === d.id).itens[+d.i]; it[d.k] = d.k === 'obs' ? t.value.trim() : Math.max(0, Math.round(num(t.value, it[d.k]))); if (d.k === 'series') it.series = Math.max(1, it.series); salvar(); }
   if (d.campo === 'perfil') {

@@ -47,6 +47,13 @@ refeição), água e perfil com metas. Sem cadastro e sem servidor: tudo fica no
 7. A meta de calorias (fórmula de Mifflin-St Jeor) é estimativa; manter o aviso de que não substitui
    nutricionista.
 
+## Treino de corpo inteiro e montagem por tempo
+- O dono treina corpo inteiro 3x/semana. Modelos A/B/C ficam em `window.CORPO_INTEIRO` (exercicios.js):
+  `[exId, prioridade (1 principal, 2, 3 acessório), séries, repMin, repMax, descanso, par para bi-set]`.
+- `montarPorTempo()` (app.js): 2 séries mínimas nos principais → séries previstas → acessórios → até 4 séries.
+  Estimativa: 40 s por série + descanso + 60 s de preparo + 5 min de aquecimento. Teste com 30/45/60/90 min ao mudar.
+- Todo exercício precisa de dicas em `window.DICAS` (texto próprio, nunca copiado de vídeos).
+
 ## Testar localmente
 `python -m http.server 8765` na raiz e abrir http://localhost:8765 (com o service worker, recarregue
 duas vezes ou use aba anônima para ver mudanças). Não há testes automatizados: confira as telas
