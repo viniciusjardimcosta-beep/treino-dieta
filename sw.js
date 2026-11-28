@@ -1,5 +1,5 @@
 // Service worker: guarda os arquivos do app para funcionar offline na academia.
-const VERSAO = 'treino-v8';
+const VERSAO = 'treino-v9';
 const IMAGENS = 'treino-imagens-v1'; // separado: não é apagado quando o app atualiza
 const ORIGEM_IMG = 'https://raw.githubusercontent.com';
 const ARQUIVOS = ['./', 'index.html', 'app.css', 'app.js', 'exercicios.js', 'manifest.webmanifest', 'icon.svg'];

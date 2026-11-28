@@ -54,6 +54,12 @@ refeição), água e perfil com metas. Sem cadastro e sem servidor: tudo fica no
   Estimativa: 40 s por série + descanso + 60 s de preparo + 5 min de aquecimento. Teste com 30/45/60/90 min ao mudar.
 - Todo exercício precisa de dicas em `window.DICAS` (texto próprio, nunca copiado de vídeos).
 
+## Fichas pessoais por link
+- Treinos de pessoas específicas NUNCA entram no código (o repositório é público). Vão por link `#importar/...`
+  (a parte depois do # não é enviada ao servidor). Formato atual: `z` + base64url(deflate-raw(JSON compacto)),
+  gerado por `codificarFichas()`; `decodificarFichas()` também lê o formato antigo (base64 de JSON) e ignora espaços.
+- No app: Treinos → "📤 Enviar fichas" gera o link e abre o compartilhar; lá também dá para colar um link recebido.
+
 ## Testar localmente
 `python -m http.server 8765` na raiz e abrir http://localhost:8765 (com o service worker, recarregue
 duas vezes ou use aba anônima para ver mudanças). Não há testes automatizados: confira as telas

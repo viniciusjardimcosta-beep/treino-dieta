@@ -98,13 +98,36 @@ function lerRota() {
 // O link traz as fichas depois do "#", parte que o navegador nunca envia ao servidor.
 // Assim, o treino de uma pessoa fica só no celular dela, e o app público continua genérico.
 let pacotePendente = null;
-function importarDoLink(cod) {
+const paraB64url = bytes => { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const deB64url = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+// Formato curto (v2): JSON compacto comprimido com deflate, prefixo "z".
+async function codificarFichas(titulo, fichas) {
+  const notas = [...new Set(fichas.map(f => f.nota || ''))];
+  const nota = notas.length === 1 ? notas[0] : '';
+  const compacto = { t: titulo, n: nota, f: fichas.map(f => {
+    const linha = [f.nome, f.itens.map(i => { const x = [i.exId, i.series, i.repMin, i.repMax, i.descanso]; if (i.obs) x.push(i.obs); return x; })];
+    if ((f.nota || '') !== nota) linha.push(f.nota || '');
+    return linha;
+  }) };
+  const fluxo = new Blob([JSON.stringify(compacto)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return 'z' + paraB64url(new Uint8Array(await new Response(fluxo).arrayBuffer()));
+}
+async function decodificarFichas(cod) {
+  // Tolerante: ignora espaços, quebras de linha e o que vier antes de "#importar/".
+  cod = decodeURIComponent(String(cod || '')).split('#importar/').pop().replace(/[^A-Za-z0-9\-_]/g, '');
+  if (cod[0] === 'z') {
+    const fluxo = new Blob([deB64url(cod.slice(1))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const c = JSON.parse(await new Response(fluxo).text());
+    return { titulo: c.t, fichas: c.f.map(([nome, itens, nota]) => ({ nome, nota: nota ?? c.n,
+      itens: itens.map(([exId, series, repMin, repMax, descanso, obs]) => ({ exId, series, repMin, repMax, descanso, obs: obs || '' })) })) };
+  }
+  return JSON.parse(new TextDecoder().decode(deB64url(cod))); // formato antigo (v1)
+}
+async function importarDoLink(cod) {
   history.replaceState(null, '', location.pathname + '#treinos'); // tira os dados da barra de endereço
   rota = { aba: 'treinos', arg: null }; render();
   try {
-    const b64 = (cod || '').replace(/-/g, '+').replace(/_/g, '/');
-    const json = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
-    const p = JSON.parse(json);
+    const p = await decodificarFichas(cod);
     if (!p || !Array.isArray(p.fichas) || !p.fichas.length) throw new Error('vazio');
     const ids = new Set(todosEx().map(e => e.id));
     p.fichas = p.fichas.map(f => ({
@@ -121,7 +144,31 @@ function importarDoLink(cod) {
       ${p.fichas.map(f => `<div class="item"><div class="corpo"><div class="titulo">${esc(f.nome)}</div><div class="suave pequeno">${f.itens.length} exercícios</div></div></div>`).join('')}
       <p class="suave pequeno">${repetidas ? 'Fichas com o mesmo nome serão atualizadas; o histórico de treinos continua salvo. ' : ''}As fichas ficam salvas só neste aparelho.</p>
       <div class="acoes"><button class="btn primario" data-acao="importar-ok">Adicionar ao meu app</button><button class="btn" data-acao="fechar">Cancelar</button></div>`);
-  } catch { aviso('Link de fichas inválido'); }
+  } catch { aviso('Link de fichas incompleto. Peça para enviar de novo pelo botão "Enviar fichas".'); }
+}
+// Enviar fichas para outra pessoa: gera o link curto e abre o "compartilhar" do celular.
+let envioSel = new Set();
+function modalEnviar() {
+  abrirModal(`<div class="linha"><h2>Enviar fichas</h2><button class="icone-btn" data-acao="fechar" aria-label="Fechar">×</button></div>
+    <p class="suave pequeno" style="margin:0 0 8px">Escolha as fichas. A pessoa abre o link no celular dela e as fichas entram só no app dela. O histórico de treinos não vai junto.</p>
+    ${S.fichas.filter(f => f.itens.length).map(f => `<label class="item" style="cursor:pointer"><input type="checkbox" data-campo="envio" data-id="${f.id}" ${envioSel.has(f.id) ? 'checked' : ''} style="width:20px;height:20px">
+      <div class="corpo"><div class="titulo">${esc(f.nome)}</div><div class="suave pequeno">${f.itens.length} exercícios</div></div></label>`).join('') || '<p class="vazio">Nenhuma ficha com exercícios.</p>'}
+    <div class="acoes"><button class="btn primario" data-acao="enviar-ok">Enviar</button></div>
+    <details class="dicas" style="margin-top:12px"><summary>Recebi um link e não abriu</summary>
+      <div style="padding:0 12px 12px"><p class="suave pequeno" style="margin:0 0 6px">Cole aqui o link inteiro que você recebeu:</p>
+      <textarea data-campo="colar-link" rows="3" style="width:100%;border-radius:12px;border:1px solid var(--linha);background:var(--cartao2);padding:8px"></textarea>
+      <button class="btn mini" data-acao="colar-ok" style="margin-top:6px">Adicionar fichas</button></div></details>`);
+}
+async function enviarFichas() {
+  const fichas = S.fichas.filter(f => envioSel.has(f.id));
+  if (!fichas.length) return aviso('Escolha pelo menos uma ficha');
+  const link = location.origin + location.pathname + '#importar/' + await codificarFichas('Treino enviado por ' + (S.perfil.nome || 'um amigo'), fichas);
+  const texto = 'Seu treino no app Treino & Dieta. Abra este link no Chrome do celular e toque em "Adicionar ao meu app":';
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Treino', text: texto, url: link }); fecharModal(); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(texto + '\n' + link); fecharModal(); aviso('Link copiado. Cole no WhatsApp.'); }
+  catch { prompt('Copie o link:', link); }
 }
 
 const TELAS = {};
@@ -298,7 +345,8 @@ TELAS.treinos = () => `
   <div class="cabeca"><h1>Treinos</h1><button class="btn mini" data-acao="nova-ficha">+ Nova ficha</button></div>
   <section class="cartao destaque"><div class="linha"><div><h2>Montar pelo tempo</h2>
     <p class="suave pequeno" style="margin:4px 0 0">Corpo inteiro: diga quantos minutos você tem e o app monta o treino do dia.</p></div></div>
-    <div class="acoes"><button class="btn primario" data-acao="montar">⏱ Montar treino de hoje</button><button class="btn" data-acao="modelos">Modelos prontos</button></div></section>
+    <div class="acoes"><button class="btn primario" data-acao="montar">⏱ Montar treino de hoje</button><button class="btn" data-acao="modelos">Modelos prontos</button>
+      <button class="btn" data-acao="enviar">📤 Enviar fichas</button></div></section>
   ${S.fichas.length ? S.fichas.map(f => {
     const grupos = [...new Set(f.itens.map(i => exPorId(i.exId).grupo))];
     return `<section class="cartao">
@@ -833,6 +881,9 @@ document.addEventListener('click', e => {
       const n = pacotePendente.fichas.length; pacotePendente = null;
       salvar(); fecharModal(); render(); aviso(`${n} ficha(s) adicionada(s)`); break;
     }
+    case 'enviar': envioSel = new Set(); modalEnviar(); break;
+    case 'enviar-ok': enviarFichas(); break;
+    case 'colar-ok': { const t = $('[data-campo="colar-link"]')?.value; fecharModal(); importarDoLink(t); break; }
     case 'modelos': modalModelos(); break;
     case 'criar-modelo': criarModelos(d.t); break;
     case 'montar': montagem.dia = null; modalMontar(); break;
@@ -944,6 +995,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   if (d.campo === 'mont-comb') { montagem.combinar = t.checked; modalMontar(); return; }
+  if (d.campo === 'envio') { if (t.checked) envioSel.add(d.id); else envioSel.delete(d.id); return; }
   if (d.campo === 'ficha-nome') { const f = S.fichas.find(x => x.id === d.id); f.nome = t.value.trim() || f.nome; salvar(); }
   if (d.campo === 'item') { const it = S.fichas.find(x => x.id === d.id).itens[+d.i]; it[d.k] = d.k === 'obs' ? t.value.trim() : Math.max(0, Math.round(num(t.value, it[d.k]))); if (d.k === 'series') it.series = Math.max(1, it.series); salvar(); }
   if (d.campo === 'perfil') {
