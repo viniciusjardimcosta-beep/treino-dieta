@@ -54,6 +54,12 @@ refeição), água e perfil com metas. Sem cadastro e sem servidor: tudo fica no
   Estimativa: 40 s por série + descanso + 60 s de preparo + 5 min de aquecimento. Teste com 30/45/60/90 min ao mudar.
 - Todo exercício precisa de dicas em `window.DICAS` (texto próprio, nunca copiado de vídeos).
 
+## Programas por objetivo
+- `window.PROGRAMAS` (exercicios.js): Ganhar massa (usa CORPO_INTEIRO), Perder gordura (musculação + cardio),
+  Ganhar resistência (15–20 reps, 30–45 s). Cardio = grupo "Cardio": repetições = minutos, carga = nível/velocidade;
+  fica fora de recordes, sugestões e séries por músculo.
+- Meta de "Perder gordura" no Perfil: déficit de 20% limitado a 500 kcal/dia (Murphy et al. 2021).
+
 ## Fichas pessoais por link
 - Treinos de pessoas específicas NUNCA entram no código (o repositório é público). Vão por link `#importar/...`
   (a parte depois do # não é enviada ao servidor). Formato atual: `z` + base64url(deflate-raw(JSON compacto)),

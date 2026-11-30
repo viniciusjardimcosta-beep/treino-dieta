@@ -57,7 +57,10 @@ function metas() {
   const p = S.perfil;
   // Fórmula de Mifflin-St Jeor para o gasto em repouso.
   const tmb = 10 * p.peso + 6.25 * p.altura - 5 * p.idade + (p.sexo === 'f' ? -161 : 5);
-  const calculada = Math.round(tmb * p.atividade * OBJETIVOS[p.objetivo][1] / 10) * 10;
+  const gasto = tmb * p.atividade;
+  // Perder gordura: déficit de 20%, limitado a 500 kcal/dia (Murphy et al. 2021: déficits maiores tiram mais massa magra).
+  const alvo = p.objetivo === 'perder' ? gasto - Math.min(500, gasto * 0.2) : gasto * OBJETIVOS[p.objetivo][1];
+  const calculada = Math.round(alvo / 10) * 10;
   const kcal = p.metaKcal || calculada;
   const prot = Math.round(p.proteinaGkg * p.peso);
   const gord = Math.round(kcal * p.gorduraPct / 100 / 9);
@@ -183,7 +186,7 @@ function render() {
   if (S.sessaoAtiva && rota.aba !== 'exec') $('#topo-acao').innerHTML = `<button class="btn mini primario" data-acao="ir" data-para="exec">Treino em andamento</button>`;
   window.scrollTo(0, 0);
   atualizarRelogios();
-  if (rota.aba === 'exec') manterTelaAcesa();
+  if (rota.aba === 'exec') { manterTelaAcesa(); $('.chip-ex.atual')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }
 }
 
 // ---------- Componentes ----------
@@ -247,7 +250,7 @@ const rm1 = (kg, reps) => (kg > 0 && reps >= 1 && reps <= 12) ? kg * (1 + reps /
 function recordes(sessoes = S.sessoes) {
   const r = {};
   for (const s of sessoes) for (const e of s.exercicios) for (const se of e.series) {
-    if (!trabalho(se)) continue;
+    if (!trabalho(se) || exPorId(e.exId).grupo === 'Cardio') continue;
     const kg = num(se.kg), reps = num(se.reps), x = (r[e.exId] ||= { kg: null, rm: null, reps: null });
     if (kg > 0 && (!x.kg || kg > x.kg.kg || (kg === x.kg.kg && reps > x.kg.reps))) x.kg = { kg, reps, data: s.inicio };
     const est = rm1(kg, reps);
@@ -260,6 +263,7 @@ function recordes(sessoes = S.sessoes) {
 // Sugestão de carga por dupla progressão: ao bater o topo da faixa em todas as séries, sobe a carga
 // (~5%, dentro dos 2–10% recomendados pela ACSM) e volta ao mínimo de repetições.
 function sugestao(exId, alvo) {
+  if (exPorId(exId).grupo === 'Cardio') return null;
   const antes = ultimaVez(exId);
   if (!antes) return null;
   const kg = Math.max(...antes.map(s => num(s.kg)));
@@ -432,7 +436,12 @@ TELAS.exec = () => {
   return `<div class="exec-topo"><div><h2>${esc(s.nome)}</h2><span class="suave pequeno"><span id="cron">0:00</span> · ${feitas}/${totalSeries} séries</span></div>
       <button class="btn mini primario" data-acao="finalizar">Finalizar</button></div>
     <div class="progresso-ex"><i style="width:${feitas / totalSeries * 100}%"></i></div>
-    <p class="suave pequeno" style="margin:0 0 6px">Exercício ${s.idx + 1} de ${n}</p>
+    <p class="suave pequeno" style="margin:0 0 6px">Exercício ${s.idx + 1} de ${n} · toque em qualquer um para pular (ex.: aparelho ocupado)</p>
+    <div class="lista-ex" role="tablist">${s.exercicios.map((x, i) => {
+      const ee = exPorId(x.exId), tot = x.series.filter(y => y.tipo !== 'a').length, ok = x.series.filter(y => y.feita && y.tipo !== 'a').length;
+      return `<button class="chip-ex ${i === s.idx ? 'atual' : ''} ${ok >= tot && tot ? 'feito' : ''}" data-acao="ir-ex" data-i="${i}" role="tab" aria-selected="${i === s.idx}">
+        ${miniatura(ee)}<span class="chip-nome">${esc(ee.nome)}</span><span class="chip-cont">${ok >= tot && tot ? '✓' : ok + '/' + tot}</span></button>`;
+    }).join('')}</div>
     ${figura(e)}
     <h2>${esc(e.nome)}${e.en ? ` <span class="suave" style="font-weight:400">(${esc(e.en)})</span>` : ''}</h2>
     <div class="etiquetas"><span class="etiqueta neon">${a.series} × ${a.repMin === a.repMax ? a.repMax : a.repMin + '–' + a.repMax}</span>
@@ -441,7 +450,7 @@ TELAS.exec = () => {
     ${blocoDicas(e.id, true)}
     ${ex.sug ? `<div class="sugestao ${ex.subir ? 'subir' : ''}"><b>${ex.subir ? 'Hora de subir a carga' : 'Sugestão de hoje'}</b>${esc(ex.sug)}</div>` : ''}
     <section class="cartao" style="padding:10px 6px">
-      <table class="series"><thead><tr><th>Série</th><th>Carga (kg)</th><th>Reps</th><th>Feita</th></tr></thead><tbody>
+      <table class="series"><thead><tr><th>Série</th><th>${e.grupo === 'Cardio' ? 'Nível/vel.' : 'Carga (kg)'}</th><th>${e.grupo === 'Cardio' ? 'Minutos' : 'Reps'}</th><th>Feita</th></tr></thead><tbody>
       ${ex.series.map((se, k) => {
         const tipo = se.tipo || 'n';
         const nTrab = ex.series.slice(0, k + 1).filter(x => x.tipo !== 'a').length;
@@ -469,6 +478,20 @@ TELAS.exec = () => {
       ${s.idx < n - 1 ? `<button class="btn primario" data-acao="nav-ex" data-d="1">Próximo ›</button>` : `<button class="btn primario" data-acao="finalizar">Finalizar treino</button>`}</div>
     <div style="height:90px"></div>`;
 };
+
+// Ao mudar carga ou repetições de uma série, as séries seguintes ainda não feitas copiam o valor
+// (menos digitação na academia). Aquecimento não é alterado nem copiado.
+function propagarSerie(k, campo, valor) {
+  const s = S.sessaoAtiva; if (!s) return;
+  const ser = s.exercicios[s.idx].series;
+  if (ser[k].tipo === 'a') return;
+  for (let j = k + 1; j < ser.length; j++) {
+    if (ser[j].feita || ser[j].tipo === 'a') continue;
+    ser[j][campo] = valor;
+    const inp = document.querySelector(`input[data-campo="serie"][data-k="${j}"][data-c="${campo}"]`);
+    if (inp) inp.value = valor;
+  }
+}
 
 // Cronômetro de descanso
 let descanso = null; // { fim, total }
@@ -593,7 +616,7 @@ function seriesPorGrupo() {
   const desde = somaDias(dataISO(), -6), cont = {};
   for (const s of S.sessoes) {
     if (diaDaSessao(s) < desde) continue;
-    for (const e of s.exercicios) { const g = exPorId(e.exId).grupo; cont[g] = (cont[g] || 0) + e.series.filter(trabalho).length; }
+    for (const e of s.exercicios) { const g = exPorId(e.exId).grupo; if (g === 'Cardio') continue; cont[g] = (cont[g] || 0) + e.series.filter(trabalho).length; }
   }
   return Object.entries(cont).sort((a, b) => b[1] - a[1]);
 }
@@ -658,16 +681,16 @@ TELAS.historico = arg => {
         <button class="btn primario">Registrar</button></form>
       <p class="suave pequeno" style="margin:6px 0 0">Ao registrar, as metas de dieta são recalculadas com o peso novo.</p></section>
 
-    <section class="cartao"><h2>Recordes</h2><p class="suave pequeno" style="margin:4px 0 0">1RM = carga estimada para 1 repetição (Epley). Toque para ver a evolução.</p>
+    <section class="cartao"><h2>Recordes</h2><p class="suave pequeno" style="margin:4px 0 0">O número à direita é o <b>1RM estimado</b>: quanto você levantaria em 1 repetição máxima, calculado a partir da carga e das repetições (fórmula de Epley). Serve para comparar sua evolução mesmo mudando as repetições. Toque para ver o gráfico.</p>
       ${Object.keys(rec).length ? Object.entries(rec).map(([id, r]) => `<div class="item" data-acao="ir" data-para="historico/${id}" style="cursor:pointer">
         <div class="corpo"><div class="titulo">${esc(exPorId(id).nome)}</div>
           <div class="suave pequeno">${r.kg ? `Maior carga ${fmt(r.kg.kg, 1)} kg × ${r.kg.reps}` : 'Peso do corpo'} · mais reps: ${r.reps ? r.reps.reps : '—'}</div></div>
-        <b>${r.rm ? fmt(r.rm.val, 1) + ' kg' : (r.reps ? r.reps.reps + ' reps' : '—')}</b></div>`).join('') : `<p class="vazio">Os recordes aparecem depois do primeiro treino.</p>`}</section>
+        <div style="text-align:right"><b>${r.rm ? fmt(r.rm.val, 1) + ' kg' : (r.reps ? r.reps.reps + ' reps' : '—')}</b><div class="suave" style="font-size:11px">${r.rm ? '1RM estimado' : 'recorde'}</div></div></div>`).join('') : `<p class="vazio">Os recordes aparecem depois do primeiro treino.</p>`}</section>
 
     <section class="cartao"><h2>Treinos feitos</h2>
       ${sess.length ? sess.map(s => `<div class="item"><div class="corpo"><div class="titulo">${esc(s.nome)}</div>
         <div class="suave pequeno">${nomeDia(diaDaSessao(s))} · ${Math.round((s.fim - s.inicio) / 60000)} min · ${s.exercicios.length} exercícios</div></div>
-        <b>${fmt(volumeSessao(s))} kg</b></div>`).join('') : `<p class="vazio">Nenhum treino finalizado ainda.</p>`}</section>`;
+        <div style="text-align:right"><b>${fmt(volumeSessao(s))} kg</b><div class="suave" style="font-size:11px">volume total</div></div></div>`).join('') : `<p class="vazio">Nenhum treino finalizado ainda.</p>`}</section>`;
 };
 
 // ---------- Tela: Perfil ----------
@@ -839,10 +862,11 @@ function modalMontar() {
     <div class="acoes"><button class="btn primario" data-acao="mont-comecar">Começar agora</button><button class="btn" data-acao="mont-salvar">Salvar como ficha</button></div>`);
 }
 function modalModelos() {
-  abrirModal(`<div class="linha"><h2>Escolha um modelo</h2><button class="icone-btn" data-acao="fechar" aria-label="Fechar">×</button></div>
-    <section class="cartao destaque"><span class="etiqueta neon">Recomendado</span><h3 style="margin:8px 0 4px">Corpo inteiro 3x por semana (A, B, C)</h3>
-      <p class="suave pequeno" style="margin:0">Cada treino trabalha pernas, empurrar, puxar, posterior, ombro e braços. Com volume igual, dá resultado parecido com o treino dividido e treina cada músculo 3x por semana.</p>
-      <div class="acoes"><button class="btn primario" data-acao="criar-modelo" data-t="ci">Criar A, B e C</button></div></section>
+  abrirModal(`<div class="linha"><h2>Programas prontos</h2><button class="icone-btn" data-acao="fechar" aria-label="Fechar">×</button></div>
+    <p class="suave pequeno" style="margin:0 0 10px">Escolha pelo seu objetivo. Todos são de corpo inteiro, 3 dias por semana (A, B, C), montados com base nas recomendações da ACSM e da OMS e em estudos recentes. As fichas criadas podem ser editadas.</p>
+    ${window.PROGRAMAS.map(p => `<section class="cartao ${p.id === 'massa' ? 'destaque' : ''}"><h3 style="margin:0 0 4px">${esc(p.nome)}</h3>
+      <p class="suave pequeno" style="margin:0">${esc(p.resumo)}</p>
+      <div class="acoes"><button class="btn ${p.id === 'massa' ? 'primario' : ''}" data-acao="criar-modelo" data-t="${p.id}">Criar ${esc(p.prefixo)} A, B e C</button></div></section>`).join('')}
     <section class="cartao"><h3 style="margin:0 0 4px">Dividido A, B, C, D</h3>
       <p class="suave pequeno" style="margin:0">Peito/tríceps, costas/bíceps, pernas e ombros. Para quem treina 4 vezes ou mais.</p>
       <div class="acoes"><button class="btn" data-acao="criar-modelo" data-t="div">Criar A, B, C e D</button></div></section>`);
@@ -850,9 +874,16 @@ function modalModelos() {
 
 // ---------- Modelos de ficha ----------
 function criarModelos(tipo = 'div') {
-  if (tipo === 'ci') {
-    for (const d of ['A', 'B', 'C']) S.fichas.push({ id: uid(), nome: `Corpo inteiro ${d}`, itens: itensDoDia(d).map(({ prioridade, par, ...it }) => it) });
+  const prog = (window.PROGRAMAS || []).find(p => p.id === tipo);
+  if (tipo === 'ci' || (prog && prog.fichas === 'CORPO_INTEIRO')) {
+    const pre = prog ? prog.prefixo + ' ·' : 'Corpo inteiro';
+    for (const d of ['A', 'B', 'C']) S.fichas.push({ id: uid(), nome: `${pre} ${d}`, nota: prog ? prog.resumo : '', itens: itensDoDia(d).map(({ prioridade, par, ...it }) => it) });
     salvar(); fecharModal(); aviso('Fichas A, B e C criadas'); return ir('treinos');
+  }
+  if (prog) {
+    for (const [nome, itens] of prog.fichas) S.fichas.push({ id: uid(), nome, nota: prog.resumo,
+      itens: itens.map(([exId, series, repMin, repMax, descanso, obs]) => ({ exId, series, repMin, repMax, descanso, obs: obs || '' })) });
+    salvar(); fecharModal(); aviso(`Fichas ${prog.prefixo} A, B e C criadas`); return ir('treinos');
   }
   const m = (nome, ids) => ({ id: uid(), nome, itens: ids.map(([exId, series, repMin, repMax, descanso]) => ({ exId, series, repMin, repMax, descanso, obs: '' })) });
   S.fichas.push(
@@ -913,9 +944,11 @@ document.addEventListener('click', e => {
     }
     case 'passo': {
       const se = s.exercicios[s.idx].series[+d.k];
-      se[d.c] = Math.max(0, num(se[d.c]) + num(d.d)); salvar();
-      b.parentElement.querySelector('input').value = se[d.c]; break;
+      se[d.c] = Math.max(0, num(se[d.c]) + num(d.d));
+      b.parentElement.querySelector('input').value = se[d.c];
+      propagarSerie(+d.k, d.c, se[d.c]); salvar(); break;
     }
+    case 'ir-ex': s.idx = +d.i; salvar(); render(); break;
     case 'add-serie': { const ser = s.exercicios[s.idx].series, ult = ser[ser.length - 1]; ser.push({ kg: ult.kg, reps: ult.reps, feita: false, tipo: 'n' }); salvar(); render(); break; }
     case 'tipo': {
       const se = s.exercicios[s.idx].series[+d.k], ordem = ['n', 'a', 'd', 'f'];
@@ -990,7 +1023,7 @@ document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
   if (d.campo === 'busca-ex') { filtro.busca = t.value; modalExercicios(); }
   if (d.campo === 'busca-comida') { modalComida(t.value); const i = $('[data-campo="busca-comida"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
-  if (d.campo === 'serie' && S.sessaoAtiva) { S.sessaoAtiva.exercicios[S.sessaoAtiva.idx].series[+d.k][d.c] = t.value; salvar(); }
+  if (d.campo === 'serie' && S.sessaoAtiva) { S.sessaoAtiva.exercicios[S.sessaoAtiva.idx].series[+d.k][d.c] = t.value; propagarSerie(+d.k, d.c, t.value); salvar(); }
 });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;

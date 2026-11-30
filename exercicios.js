@@ -105,7 +105,13 @@ window.EXERCICIOS.push(
   { id: 'supino-inclinado-maquina', nome: 'Supino Inclinado na Máquina', en: 'Incline Chest Press Machine', grupo: 'Peito', equip: 'Máquina', img: 'Leverage_Incline_Chest_Press' },
   { id: 'ponte-gluteo', nome: 'Ponte de Glúteos no Chão', en: 'Glute Bridge', grupo: 'Glúteos', equip: 'Peso corporal', img: 'Butt_Lift_Bridge' },
   { id: 'cadeira-adutora', nome: 'Cadeira Adutora', en: 'Hip Adduction Machine', grupo: 'Adutores', equip: 'Máquina', img: 'Thigh_Adductor' },
-  { id: 'prancha-lateral', nome: 'Prancha Lateral', en: 'Side Plank', grupo: 'Abdômen', equip: 'Peso corporal', img: 'Side_Bridge' }
+  { id: 'prancha-lateral', nome: 'Prancha Lateral', en: 'Side Plank', grupo: 'Abdômen', equip: 'Peso corporal', img: 'Side_Bridge' },
+  { id: 'supino-maquina', nome: 'Supino na Máquina', en: 'Chest Press Machine', grupo: 'Peito', equip: 'Máquina', img: 'Leverage_Chest_Press' },
+  { id: 'desenv-maquina', nome: 'Desenvolvimento na Máquina', en: 'Shoulder Press Machine', grupo: 'Ombros', equip: 'Máquina', img: 'Leverage_Shoulder_Press' },
+  { id: 'cardio-esteira', nome: 'Esteira (caminhada rápida ou trote)', en: 'Treadmill', grupo: 'Cardio', equip: 'Máquina', img: 'Walking_Treadmill' },
+  { id: 'cardio-bike', nome: 'Bicicleta Ergométrica', en: 'Stationary Bike', grupo: 'Cardio', equip: 'Máquina', img: 'Bicycling_Stationary' },
+  { id: 'cardio-eliptico', nome: 'Elíptico', en: 'Elliptical Trainer', grupo: 'Cardio', equip: 'Máquina', img: 'Elliptical_Trainer' },
+  { id: 'cardio-remo', nome: 'Remo Ergômetro', en: 'Rowing Machine', grupo: 'Cardio', equip: 'Máquina', img: 'Rowing_Stationary' }
 );
 
 // Dicas de execução (texto próprio, baseado em técnica consensual e na literatura citada no app).
@@ -180,8 +186,45 @@ window.DICAS = {
   'supino-inclinado-maquina': ['Ajuste o banco para as alças ficarem na altura da parte de cima do peito.', 'Costas e escápulas apoiadas, sem tirar o quadril do banco.', 'Volte até sentir o peito alongar, sem bater o peso.'],
   'ponte-gluteo': ['Deitado, pés apoiados perto do quadril.', 'Suba o quadril contraindo os glúteos, sem arquear a lombar.', 'Quando ficar fácil, evolua para a elevação pélvica no banco.'],
   'cadeira-adutora': ['Costas apoiadas, abertura confortável.', 'Feche as pernas contra a resistência e volte devagar.', 'Não force a abertura além do que é confortável na virilha.'],
-  'prancha-lateral': ['Antebraço sob o ombro, corpo em linha reta.', 'Iniciante: apoie os joelhos; avançado: apoie os pés.', 'Não deixe o quadril cair; conte o tempo de cada lado.']
+  'prancha-lateral': ['Antebraço sob o ombro, corpo em linha reta.', 'Iniciante: apoie os joelhos; avançado: apoie os pés.', 'Não deixe o quadril cair; conte o tempo de cada lado.'],
+  'supino-maquina': ['Ajuste o banco para as alças ficarem na altura do meio do peito.', 'Costas apoiadas, empurre sem travar os cotovelos.', 'Volte devagar até sentir o peito alongar.'],
+  'desenv-maquina': ['Ajuste o banco para as alças ficarem na altura dos ombros.', 'Costas apoiadas, empurre para cima sem arquear a lombar.', 'Desça controlando até a altura das orelhas.'],
+  'cardio-esteira': ['Intensidade moderada: dá para falar, mas não cantar.', 'Inclinação de 3 a 8% deixa a caminhada mais forte sem impacto de corrida.', 'Repetições = minutos. Na coluna da carga, anote a velocidade.'],
+  'cardio-bike': ['Banco na altura do quadril; o joelho fica levemente dobrado embaixo.', 'Ritmo moderado e constante: dá para falar, mas não cantar.', 'Repetições = minutos. Na coluna da carga, anote o nível.'],
+  'cardio-eliptico': ['Postura ereta, segure as alças sem se apoiar nelas.', 'Pouco impacto nos joelhos: boa opção para quem tem dor.', 'Repetições = minutos. Na coluna da carga, anote o nível.'],
+  'cardio-remo': ['Empurre primeiro com as pernas, depois puxe com os braços.', 'Na volta, braços primeiro e depois as pernas.', 'Repetições = minutos. Na coluna da carga, anote o nível.']
 };
+
+// Programas prontos por objetivo. Cada item: [exId, séries, repMin, repMax, descanso, observação].
+// Bases: ACSM 2009 (progressão; hipertrofia 6–12 RM com 1–2 min; resistência >15 reps com <90 s),
+// ACSM 2009 sobre perda de peso (>250 min/sem de atividade moderada para perda relevante),
+// OMS 2020 (150–300 min/sem de aeróbico moderado + força), Murphy et al. 2021 (déficit ≤ ~500 kcal/dia
+// preserva mais massa magra), Schoenfeld et al. (volume semanal) e os estudos de comprimento muscular.
+window.PROGRAMAS = [
+  { id: 'massa', nome: 'Ganhar massa muscular', prefixo: 'Massa',
+    resumo: 'Corpo inteiro 3x/semana, 6–12 repetições, 1–2 min de descanso, perto da falha (1–3 repetições de reserva). Cada músculo recebe ~9–12 séries por semana.',
+    fichas: 'CORPO_INTEIRO' },
+  { id: 'emagrecer', nome: 'Perder gordura', prefixo: 'Emagrecer',
+    resumo: 'Musculação 3x/semana para manter a massa muscular + 20–30 min de cardio no fim. Complete 150–300 min de cardio moderado na semana (caminhada nos outros dias conta). Na dieta, um déficit de até ~500 kcal/dia preserva mais músculo.',
+    fichas: [
+      ['Emagrecer · A', [['leg-press', 3, 10, 12, 90], ['supino-maquina', 3, 10, 12, 75], ['puxada-frente', 3, 10, 12, 75], ['cadeira-flexora', 2, 12, 15, 60],
+        ['elevacao-lateral', 2, 12, 15, 60], ['prancha', 2, 30, 45, 45, 'Repetições = segundos'], ['cardio-esteira', 1, 20, 30, 0, 'Repetições = minutos; ritmo moderado']]],
+      ['Emagrecer · B', [['agachamento-goblet', 3, 10, 12, 90], ['remada-baixa', 3, 10, 12, 75], ['desenv-maquina', 3, 10, 12, 75], ['elevacao-pelvica', 3, 10, 12, 75],
+        ['peck-deck', 2, 12, 15, 60], ['dead-bug', 2, 8, 10, 45, 'Por lado'], ['cardio-bike', 1, 20, 30, 0, 'Repetições = minutos; ritmo moderado']]],
+      ['Emagrecer · C', [['agachamento-smith', 3, 10, 12, 90], ['terra-romeno', 3, 10, 12, 90, 'Comece leve'], ['supino-inclinado-halter', 3, 10, 12, 75], ['remada-unilateral', 3, 10, 12, 75, 'Por lado'],
+        ['triceps-corda', 2, 12, 15, 60], ['rosca-martelo', 2, 12, 15, 60], ['cardio-eliptico', 1, 20, 30, 0, 'Repetições = minutos; ritmo moderado']]]
+    ] },
+  { id: 'resistencia', nome: 'Ganhar resistência', prefixo: 'Resistência',
+    resumo: 'Cargas leves a moderadas (cerca de 40–60% do máximo), 15–20 repetições, descansos curtos (30–45 s), em sequência quase sem parar + 10–15 min de cardio. Melhora o fôlego muscular.',
+    fichas: [
+      ['Resistência · A', [['leg-press', 3, 15, 20, 45], ['supino-maquina', 3, 15, 20, 45], ['puxada-frente', 3, 15, 20, 45], ['cadeira-extensora', 2, 15, 20, 30],
+        ['cadeira-flexora', 2, 15, 20, 30], ['elevacao-lateral', 2, 15, 20, 30], ['abdominal-crunch', 2, 15, 20, 30], ['cardio-remo', 1, 10, 15, 0, 'Repetições = minutos']]],
+      ['Resistência · B', [['agachamento-goblet', 3, 15, 20, 45], ['remada-baixa', 3, 15, 20, 45], ['desenv-halter', 3, 15, 20, 45], ['elevacao-pelvica', 2, 15, 20, 30],
+        ['triceps-corda', 2, 15, 20, 30], ['rosca-polia', 2, 15, 20, 30], ['prancha', 2, 30, 60, 30, 'Repetições = segundos'], ['cardio-bike', 1, 10, 15, 0, 'Repetições = minutos']]],
+      ['Resistência · C', [['afundo', 3, 12, 15, 45, 'Por perna'], ['supino-reto-halter', 3, 15, 20, 45], ['puxada-neutra', 3, 15, 20, 45], ['cadeira-flexora', 2, 15, 20, 30],
+        ['panturrilha-pe', 2, 15, 25, 30], ['pallof', 2, 12, 15, 30, 'Por lado'], ['face-pull', 2, 15, 20, 30], ['cardio-eliptico', 1, 10, 15, 0, 'Repetições = minutos']]]
+    ] }
+];
 
 // Padrão de movimento e se o exercício é principal (composto). Usado para montar o treino por tempo.
 window.CORPO_INTEIRO = {
