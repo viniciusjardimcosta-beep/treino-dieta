@@ -225,6 +225,50 @@ function figura(e) {
     <img src="${imgUrl(e, 1)}" alt="" decoding="async" class="fim">
     <div class="reserva">${reserva}</div></div>`;
 }
+// ---------- Mapa dos músculos (boneco de frente e de costas, desenho próprio) ----------
+const NOMES_MUSCULOS = { chest: 'Peito', shoulders: 'Ombros', triceps: 'Tríceps', lats: 'Dorsais', biceps: 'Bíceps',
+  'middle back': 'Meio das costas', 'lower back': 'Lombar', calves: 'Panturrilhas', forearms: 'Antebraços', glutes: 'Glúteos',
+  hamstrings: 'Posteriores da coxa', quadriceps: 'Quadríceps', traps: 'Trapézio', abductors: 'Abdutores (quadril)',
+  abdominals: 'Abdômen', adductors: 'Adutores (parte interna da coxa)', neck: 'Pescoço' };
+// Regiões do desenho: [músculo, forma SVG]. Frente centrada em x=55, costas em x=165.
+const REGIOES = [
+  ['traps', '<path d="M47 30 L63 30 L72 39 L38 39 Z"/>'],
+  ['shoulders', '<ellipse cx="35" cy="45" rx="8" ry="7"/><ellipse cx="75" cy="45" rx="8" ry="7"/>'],
+  ['chest', '<ellipse cx="46.5" cy="52" rx="9" ry="7"/><ellipse cx="63.5" cy="52" rx="9" ry="7"/>'],
+  ['biceps', '<ellipse cx="29" cy="63" rx="5" ry="10"/><ellipse cx="81" cy="63" rx="5" ry="10"/>'],
+  ['forearms', '<ellipse cx="25" cy="86" rx="4.5" ry="11"/><ellipse cx="85" cy="86" rx="4.5" ry="11"/><ellipse cx="135" cy="86" rx="4.5" ry="11"/><ellipse cx="195" cy="86" rx="4.5" ry="11"/>'],
+  ['abdominals', '<rect x="47" y="61" width="16" height="31" rx="5"/>'],
+  ['abductors', '<ellipse cx="39.5" cy="100" rx="4" ry="7"/><ellipse cx="70.5" cy="100" rx="4" ry="7"/><ellipse cx="149" cy="101" rx="3.5" ry="6"/><ellipse cx="181" cy="101" rx="3.5" ry="6"/>'],
+  ['adductors', '<ellipse cx="51" cy="113" rx="3.5" ry="10"/><ellipse cx="59" cy="113" rx="3.5" ry="10"/>'],
+  ['quadriceps', '<ellipse cx="44" cy="121" rx="7" ry="18"/><ellipse cx="66" cy="121" rx="7" ry="18"/>'],
+  ['calves', '<ellipse cx="45" cy="159" rx="5" ry="14"/><ellipse cx="65" cy="159" rx="5" ry="14"/><ellipse cx="156" cy="160" rx="6" ry="13"/><ellipse cx="174" cy="160" rx="6" ry="13"/>'],
+  ['traps', '<path d="M165 29 L180 40 L165 58 L150 40 Z"/>'],
+  ['shoulders', '<ellipse cx="145" cy="45" rx="8" ry="7"/><ellipse cx="185" cy="45" rx="8" ry="7"/>'],
+  ['middle back', '<ellipse cx="165" cy="62" rx="6" ry="6"/>'],
+  ['lats', '<path d="M151 50 L159 56 L160 80 L150 74 Z"/><path d="M179 50 L171 56 L170 80 L180 74 Z"/>'],
+  ['lower back', '<rect x="158.5" y="71" width="13" height="16" rx="4"/>'],
+  ['triceps', '<ellipse cx="139" cy="63" rx="5" ry="10"/><ellipse cx="191" cy="63" rx="5" ry="10"/>'],
+  ['glutes', '<ellipse cx="157" cy="99" rx="8" ry="8"/><ellipse cx="173" cy="99" rx="8" ry="8"/>'],
+  ['hamstrings', '<ellipse cx="156" cy="124" rx="7" ry="16"/><ellipse cx="174" cy="124" rx="7" ry="16"/>']
+];
+// Silhueta de fundo (cabeça, tronco, braços e pernas) para as regiões ficarem "dentro" de um corpo.
+const silhueta = cx => `<circle cx="${cx}" cy="18" r="10"/><rect x="${cx - 20}" y="34" width="40" height="60" rx="14"/>
+  <rect x="${cx - 32}" y="38" width="12" height="60" rx="6"/><rect x="${cx + 20}" y="38" width="12" height="60" rx="6"/>
+  <rect x="${cx - 18}" y="88" width="36" height="22" rx="10"/><rect x="${cx - 19}" y="100" width="17" height="80" rx="8"/><rect x="${cx + 2}" y="100" width="17" height="80" rx="8"/>`;
+function mapaMusculos(exId) {
+  const m = (window.MUSCULOS || {})[exId];
+  if (!m || !m[0].length) return '';
+  const [prim, sec] = m, cor = mu => prim.includes(mu) ? 'm-prim' : sec.includes(mu) ? 'm-sec' : '';
+  const nomes = l => l.map(x => NOMES_MUSCULOS[x] || x).join(', ');
+  return `<div class="mapa-musc">
+    <svg viewBox="0 0 220 192" role="img" aria-label="Músculos trabalhados: ${esc(nomes(prim))}${sec.length ? '; secundários: ' + esc(nomes(sec)) : ''}">
+      <g class="m-corpo">${silhueta(55)}${silhueta(165)}</g>
+      ${REGIOES.map(([mu, forma]) => `<g class="m-base ${cor(mu)}">${forma}</g>`).join('')}
+      <text x="55" y="190" text-anchor="middle">Frente</text><text x="165" y="190" text-anchor="middle">Costas</text></svg>
+    <div class="m-legenda"><p><i class="m-pt prim"></i><b>Principal:</b> ${esc(nomes(prim))}</p>
+      ${sec.length ? `<p><i class="m-pt sec"></i><b>Ajudam:</b> ${esc(nomes(sec))}</p>` : ''}</div></div>`;
+}
+
 // Dicas de execução do exercício (abre/fecha). Aberto por padrão na primeira vez que o exercício aparece.
 function blocoDicas(exId, abertoSeNovo) {
   const d = (window.DICAS || {})[exId];
@@ -447,6 +491,7 @@ TELAS.exec = () => {
     <div class="etiquetas"><span class="etiqueta neon">${a.series} × ${a.repMin === a.repMax ? a.repMax : a.repMin + '–' + a.repMax}</span>
       <span class="etiqueta">descanso ${a.descanso}s</span>${a.obs ? `<span class="etiqueta">${esc(a.obs)}</span>` : ''}</div>
     <p class="suave pequeno" style="margin:0 0 8px">${antes ? 'Última vez: ' + antes.map(x => `${fmt(num(x.kg), 1)} kg × ${x.reps}`).join(' · ') : 'Primeira vez neste exercício: anote a carga.'}</p>
+    ${mapaMusculos(e.id)}
     ${blocoDicas(e.id, true)}
     ${ex.sug ? `<div class="sugestao ${ex.subir ? 'subir' : ''}"><b>${ex.subir ? 'Hora de subir a carga' : 'Sugestão de hoje'}</b>${esc(ex.sug)}</div>` : ''}
     <section class="cartao" style="padding:10px 6px">
@@ -532,6 +577,25 @@ function atualizarRelogios() {
 }
 setInterval(atualizarRelogios, 1000);
 
+// Fim do treino: se o "Finalizar" foi tocado muito depois da última série (treino esquecido aberto),
+// usa a hora da última série + 2 min, para a duração não virar horas.
+function fimProvavel(s, esquecido = false) {
+  const agora = Date.now();
+  if (s.ultimaSerie && (esquecido || agora - s.ultimaSerie > 30 * 6e4)) return Math.min(agora, s.ultimaSerie + 2 * 6e4);
+  if (esquecido) return Math.min(agora, s.inicio + 90 * 6e4);
+  return agora;
+}
+// Conserta treinos já salvos com duração absurda (mais de 5 h) usando a última série registrada.
+function repararDuracoes() {
+  let mudou = false;
+  for (const s of S.sessoes) {
+    if (s.fim - s.inicio > 5 * 36e5) {
+      s.fim = s.ultimaSerie && s.ultimaSerie > s.inicio ? Math.min(s.fim, s.ultimaSerie + 2 * 6e4) : s.inicio + 90 * 6e4;
+      mudou = true;
+    }
+  }
+  if (mudou) salvar();
+}
 function finalizarTreino(semPerguntar = false) {
   const s = S.sessaoAtiva; if (!s) return;
   const feitas = s.exercicios.reduce((t, x) => t + x.series.filter(y => y.feita).length, 0);
@@ -541,7 +605,7 @@ function finalizarTreino(semPerguntar = false) {
   }
   if (!semPerguntar && !confirm(`Finalizar o treino com ${feitas} séries feitas?`)) return;
   // Treino esquecido aberto: a hora de fim vira a da última série marcada, para não contar horas a mais.
-  s.fim = semPerguntar ? (s.ultimaSerie || Math.min(Date.now(), s.inicio + 90 * 6e4)) : Date.now();
+  s.fim = fimProvavel(s, semPerguntar);
   // Guarda só o que foi feito (exercícios sem séries marcadas ficam de fora).
   s.exercicios = s.exercicios.map(x => ({
     exId: x.exId,
@@ -1082,6 +1146,7 @@ function verificarTreinoAntigo() {
       <button class="btn" data-acao="antigo-continuar">Continuar treinando</button></div>`);
 }
 
+repararDuracoes();
 lerRota();
 verificarTreinoAntigo();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verificarTreinoAntigo(); });

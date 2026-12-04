@@ -54,6 +54,13 @@ refeição), água e perfil com metas. Sem cadastro e sem servidor: tudo fica no
   Estimativa: 40 s por série + descanso + 60 s de preparo + 5 min de aquecimento. Teste com 30/45/60/90 min ao mudar.
 - Todo exercício precisa de dicas em `window.DICAS` (texto próprio, nunca copiado de vídeos).
 
+## Mapa dos músculos
+- `window.MUSCULOS` (fim do exercicios.js): `{ exId: [principais, secundários] }` em inglês do free-exercise-db.
+  Exercício novo com foto → acrescentar os músculos dele aqui. O boneco (frente/costas) é desenho próprio em SVG
+  (`REGIOES` em app.js); não usar modelos/animações de apps comerciais (ex.: DEMIC).
+- Duração do treino: `fimProvavel()` usa a última série quando o Finalizar vem >30 min depois; `repararDuracoes()`
+  conserta sessões salvas com mais de 5 h.
+
 ## Programas por objetivo
 - `window.PROGRAMAS` (exercicios.js): Ganhar massa (usa CORPO_INTEIRO), Perder gordura (musculação + cardio),
   Ganhar resistência (15–20 reps, 30–45 s). Cardio = grupo "Cardio": repetições = minutos, carga = nível/velocidade;

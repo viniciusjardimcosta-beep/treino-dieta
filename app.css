@@ -193,6 +193,21 @@ tr.feita .passo input { color: var(--neon); }
 .chip-ex.feito { opacity: .6; }
 .chip-ex.feito .chip-cont { color: var(--neon); }
 
+/* Mapa dos músculos */
+.mapa-musc { display: flex; gap: 10px; align-items: center; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 12px; background: var(--cartao); }
+.mapa-musc svg { width: 150px; flex: none; }
+.mapa-musc text { font-size: 9px; fill: var(--suave); }
+.m-corpo { fill: #1b2a22; }
+.m-base { fill: #2a3d33; }
+.m-base.m-sec { fill: var(--laranja); opacity: .85; }
+.m-base.m-prim { fill: #ff5a5a; }
+.m-legenda { font-size: 12px; color: var(--suave); min-width: 0; }
+.m-legenda p { margin: 0 0 6px; }
+.m-legenda b { color: var(--texto); font-weight: 600; }
+.m-pt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.m-pt.prim { background: #ff5a5a; }
+.m-pt.sec { background: var(--laranja); }
+
 /* Dicas de execução */
 .dicas { margin: 0 0 10px; border: 1px solid var(--linha); border-radius: 12px; background: var(--cartao); }
 .dicas summary { padding: 10px 12px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--neon); }
